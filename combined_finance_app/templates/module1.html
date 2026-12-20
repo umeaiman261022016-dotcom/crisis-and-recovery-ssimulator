@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 1 | Company Registration - Business Recovery</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <div class="topbar">
+    <a href="/" class="brand">◈ Business Recovery</a>
+    <nav class="nav-links">
+      <a href="/">Home Dashboard</a>
+      <a href="/company-setup" class="active">1. Company Registration</a>
+      <a href="/crisis-simulator">2. Company Crisis</a>
+      <a href="/recovery-planner">3. Company Recovery</a>
+    </nav>
+  </div>
+  <div class="hero">
+    <div class="eyebrow">Module 1 · Company registration</div>
+    <h1>Set up your company.</h1>
+    <p>Enter your company's monthly income and costs. We'll calculate its profit or loss and save it to the database.</p>
+  </div>
+</header>
+
+<main>
+  <div class="steps">
+    <a href="/company-setup" class="step active"><div class="step-no">01</div><div><strong>Company Registration</strong><span>Add income and monthly costs</span></div></a>
+    <a href="/crisis-simulator" class="step"><div class="step-no">02</div><div><strong>Company Crisis</strong><span>Simulate 7 crisis scenarios</span></div></a>
+    <a href="/recovery-planner" class="step"><div class="step-no">03</div><div><strong>Company Recovery</strong><span>Build &amp; test a recovery plan</span></div></a>
+  </div>
+
+  <div class="layout">
+    <div class="content">
+      <section class="card">
+        <div class="card-head">
+          <div><h2>Company details</h2><p>First, tell us a little about the business.</p></div>
+          <span class="pill">MODULE 1 OF 3</span>
+        </div>
+        <div class="fields">
+          <div class="field"><label for="name">Company name</label><input id="name" placeholder="e.g. ABC Traders"></div>
+          <div class="field"><label for="business">Type of business</label><input id="business" placeholder="e.g. Retail, Services"></div>
+          <div class="field"><label for="employees">Number of employees</label><input id="employees" type="number" min="0" placeholder="e.g. 10"></div>
+          <div class="field"><label for="investment">Initial investment / Cash reserve (Rs.)</label><input id="investment" type="number" min="0" value="200000"></div>
+          <div class="field"><label for="sales">Monthly sales (Rs.)</label><input id="sales" type="number" min="0" value="100000"></div>
+          <div class="field"><label for="other_income">Other income (Rs.)</label><input id="other_income" type="number" min="0" value="0"></div>
+          <div class="field"><label for="salaries">Employee salaries (Rs.)</label><input id="salaries" type="number" min="0" value="40000"></div>
+          <div class="field"><label for="rent">Office rent (Rs.)</label><input id="rent" type="number" min="0" value="10000"></div>
+          <div class="field"><label for="bills">Electricity and utility bills (Rs.)</label><input id="bills" type="number" min="0" value="5000"></div>
+          <div class="field"><label for="other_expenses">Other expenses (Rs.)</label><input id="other_expenses" type="number" min="0" value="5000"></div>
+        </div>
+        <div class="action-row">
+          <button id="saveBtn" type="button" onclick="registerCompany()">Save company details</button>
+          <a href="/crisis-simulator" class="next-link">Next: Go to Module 2 (Crisis) →</a>
+        </div>
+        <div id="registrationResult" class="result" aria-live="polite">Your company summary will appear here after you save.</div>
+      </section>
+    </div>
+
+    <aside class="side">
+      <div class="side-card">
+        <h3>How to use this module</h3>
+        <ul>
+          <li>Enter the company's monthly income and expenses.</li>
+          <li>Enter an initial investment so Module 2 can calculate your survival runway.</li>
+          <li>Click <b>Next: Go to Module 2</b> to test a crisis.</li>
+        </ul>
+      </div>
+      <div class="side-card">
+        <h3>A small reminder</h3>
+        <p>This is a learning simulator. Results are based on the figures you enter.</p>
+        <div class="tip">Tip: Use realistic numbers to make your practice more meaningful.</div>
+      </div>
+    </aside>
+  </div>
+</main>
+<footer>Financial Crisis Management &amp; Recovery Simulator · Student project</footer>
+
+<script>
+const FIELDS = ["name","business","employees","investment","sales","other_income","salaries","rent","bills","other_expenses"];
+
+function money(v) {
+  return "Rs. " + Number(v).toLocaleString("en-PK", {maximumFractionDigits: 2});
+}
+
+function show(result, type) {
+  const box = document.getElementById("registrationResult");
+  box.className = "result" + (type ? " " + type : "");
+  box.textContent = result;
+}
+
+function summary(r) {
+  return "Company: " + (r.company || r.name) + " (" + r.business + ")" +
+    "\nEmployees: " + r.employees +
+    "\nInitial investment / Cash reserve: " + money(r.investment) +
+    "\nIncome: " + money(r.income) +
+    "\nExpenses: " + money(r.expenses) +
+    "\nProfit / Loss: " + money(r.profit) +
+    (r.status ? "\nCompany status: " + r.status : "");
+}
+
+async function registerCompany() {
+  const name = document.getElementById("name").value.trim();
+  const business = document.getElementById("business").value.trim();
+  if (!name || !business) {
+    show("Please enter the company name and business type.", "error");
+    return;
+  }
+  const payload = {};
+  FIELDS.forEach(id => payload[id] = document.getElementById(id).value);
+
+  const btn = document.getElementById("saveBtn");
+  btn.disabled = true;
+  try {
+    const response = await fetch("/register", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Something went wrong. Please try again.");
+    show(summary(result), "ok");
+  } catch (err) {
+    show(err.message, "error");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+(async function restore() {
+  try {
+    const r = await (await fetch("/company")).json();
+    if (!r.company) return;
+    const c = r.company;
+    document.getElementById("name").value = c.name;
+    document.getElementById("business").value = c.business;
+    document.getElementById("employees").value = c.employees;
+    document.getElementById("investment").value = c.investment;
+    show("Saved company found in database:\n" + summary(c), "ok");
+  } catch (e) { /* ignore */ }
+})();
+</script>
+</body>
+</html>

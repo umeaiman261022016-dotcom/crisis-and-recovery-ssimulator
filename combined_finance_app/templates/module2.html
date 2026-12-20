@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 2 | Expanded Crisis Simulator - Business Recovery</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <div class="topbar">
+    <a href="/" class="brand">◈ Business Recovery</a>
+    <nav class="nav-links">
+      <a href="/">Home Dashboard</a>
+      <a href="/company-setup">1. Company Registration</a>
+      <a href="/crisis-simulator" class="active">2. Company Crisis</a>
+      <a href="/recovery-planner">3. Company Recovery</a>
+    </nav>
+  </div>
+  <div class="hero">
+    <div class="eyebrow">Module 2 · Expanded Crisis &amp; Risk Stress-Test Lab</div>
+    <h1>Simulate real business shocks.</h1>
+    <p>Choose from 7 crisis scenarios—or design your own custom shock—to test profit impact, risk levels, stacked crises, and emergency cash runway.</p>
+  </div>
+</header>
+
+<main>
+  <div class="steps">
+    <a href="/company-setup" class="step"><div class="step-no">01</div><div><strong>Company Registration</strong><span>Edit company baseline</span></div></a>
+    <a href="/crisis-simulator" class="step active"><div class="step-no">02</div><div><strong>Company Crisis</strong><span>7 Scenarios &amp; Stress Testing</span></div></a>
+    <a href="/recovery-planner" class="step"><div class="step-no">03</div><div><strong>Company Recovery</strong><span>Build &amp; test a recovery plan</span></div></a>
+  </div>
+
+  <div class="layout">
+    <div class="content">
+
+      <!-- Card 1: Company Baseline -->
+      <section class="card">
+        <div class="card-head">
+          <div><h2>1. Company baseline</h2><p>Loaded automatically from Module 1 in <b>finance.db</b>.</p></div>
+          <span class="pill">BASELINE DATA</span>
+        </div>
+        <div id="companyBox" class="result" aria-live="polite">Loading company details...</div>
+
+        <div id="manualBox" style="display:none;margin-top:15px">
+          <div class="fields">
+            <div class="field"><label for="m_income">Monthly income (Rs.)</label><input id="m_income" type="number" min="0" value="100000"></div>
+            <div class="field"><label for="m_expenses">Monthly expenses (Rs.)</label><input id="m_expenses" type="number" min="0" value="60000"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 2: Interactive 7-Scenario Selector -->
+      <section class="card">
+        <div class="card-head">
+          <div><h2>2. Select a crisis scenario</h2><p>Click any crisis card below to configure and simulate its impact.</p></div>
+          <span class="pill">7 SCENARIOS</span>
+        </div>
+
+        <div class="scenario-grid" id="scenarioGrid">
+          <div class="scen-card selected" data-choice="1" onclick="selectScenario('1')">
+            <div class="scen-tag">Revenue Shock</div>
+            <h4>1. Market Demand Drop (-20% Sales)</h4>
+            <p>Customer demand slows down, cutting your total monthly income by 20%.</p>
+          </div>
+          <div class="scen-card" data-choice="2" onclick="selectScenario('2')">
+            <div class="scen-tag">Cost Shock</div>
+            <h4>2. Inflation &amp; Utility Spike (+15% Costs)</h4>
+            <p>Electricity, fuel, and supplier prices jump, raising monthly expenses by 15%.</p>
+          </div>
+          <div class="scen-card" data-choice="3" onclick="selectScenario('3')">
+            <div class="scen-tag">Debt &amp; Liquidity Shock</div>
+            <h4>3. Unexpected Loan Repayment</h4>
+            <p>A sudden monthly debt installment is added to your fixed expenses.</p>
+          </div>
+          <div class="scen-card" data-choice="4" onclick="selectScenario('4')">
+            <div class="scen-tag">Double-Hit Macro Crisis</div>
+            <h4>4. Severe Recession (-35% Sales, +10% Costs)</h4>
+            <p>Combined economic downturn hitting both sales volume and operating costs.</p>
+          </div>
+          <div class="scen-card" data-choice="5" onclick="selectScenario('5')">
+            <div class="scen-tag">Operations Shock</div>
+            <h4>5. Supply Chain Disruption (+25% Costs)</h4>
+            <p>Import delays or raw material shortages increase monthly expenses by 25%.</p>
+          </div>
+          <div class="scen-card" data-choice="6" onclick="selectScenario('6')">
+            <div class="scen-tag">Client &amp; Compliance Shock</div>
+            <h4>6. Major Client Loss (-15% Sales + Penalty)</h4>
+            <p>Lose a top client (-15% sales) plus an unexpected monthly legal/tax cost.</p>
+          </div>
+          <div class="scen-card" data-choice="7" onclick="selectScenario('7')" style="grid-column:1/-1">
+            <div class="scen-tag">Custom Stress Test</div>
+            <h4>7. Custom Crisis Simulator (Your Own % Drop &amp; Cost Rise)</h4>
+            <p>Enter any custom percentage drop in sales, percentage rise in costs, and extra fixed monthly expense.</p>
+          </div>
+        </div>
+
+        <input type="hidden" id="crisisChoice" value="1">
+
+        <!-- Simulation Mode: Single vs Stacked -->
+        <div class="mode-bar">
+          <strong style="font-size:12.5px;color:var(--navy)">Simulation Mode:</strong>
+          <label><input type="radio" name="simMode" value="single" checked> Single Crisis (Test from clean Module 1 numbers)</label>
+          <label><input type="radio" name="simMode" value="stack"> Compound / Stack Crisis (Add on top of current crisis)</label>
+        </div>
+
+        <!-- Extra Inputs for Loan / Client Penalty / Custom Crisis -->
+        <div id="loanBox" class="extra-panel" style="display:none">
+          <div class="field">
+            <label id="loanLabel" for="loan">Loan payment amount (Rs. per month)</label>
+            <input id="loan" type="number" min="0" value="15000">
+          </div>
+        </div>
+
+        <div id="customBox" class="extra-panel" style="display:none">
+          <div class="fields">
+            <div class="field">
+              <label for="custom_sales_drop">Sales / Income Drop (%)</label>
+              <input id="custom_sales_drop" type="number" min="0" max="100" value="25">
+            </div>
+            <div class="field">
+              <label for="custom_cost_rise">Expenses Increase (%)</label>
+              <input id="custom_cost_rise" type="number" min="0" value="12">
+            </div>
+            <div class="field full">
+              <label for="custom_extra_cost">Additional Monthly Fixed Cost / Fine (Rs.)</label>
+              <input id="custom_extra_cost" type="number" min="0" value="5000">
+            </div>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button id="crisisBtn" class="danger" type="button" onclick="applyCrisis()">Simulate Selected Crisis</button>
+          <button type="button" class="secondary" onclick="clearCrisis()">Reset Crisis</button>
+          <a href="/recovery-planner" class="next-link">Next: Go to Module 3 (Recovery) →</a>
+        </div>
+      </section>
+
+      <!-- Card 3: Detailed Impact & Before/After Comparison -->
+      <section class="card">
+        <div class="card-head">
+          <div><h2>3. Crisis impact &amp; survival analysis</h2><p>Compare your pre-crisis baseline against post-crisis damage.</p></div>
+          <span class="pill" id="riskBadge">AWAITING TEST</span>
+        </div>
+
+        <div id="compareGrid" class="cols3" style="display:none;margin-bottom:14px"></div>
+        <div id="crisisResult" class="result" aria-live="polite">Choose any scenario above and click "Simulate Selected Crisis" to see the full breakdown.</div>
+
+        <div id="historyWrap" style="display:none;margin-top:16px">
+          <strong style="font-size:13px;color:var(--navy)">Applied Crisis Log (Saved in Database):</strong>
+          <ul id="crisisLogList" class="list"></ul>
+        </div>
+      </section>
+
+    </div>
+
+    <aside class="side">
+      <div class="side-card">
+        <h3>What's New in Module 2</h3>
+        <ul>
+          <li><b>7 Realistic Scenarios:</b> Test demand drops, inflation, loans, recession, supply shocks, client loss, or custom numbers.</li>
+          <li><b>Stack Crises:</b> Switch to <i>Compound Mode</i> to see what happens when two crises hit back-to-back.</li>
+          <li><b>Cash Runway:</b> Estimates how many months your initial investment can cover monthly losses.</li>
+        </ul>
+      </div>
+      <div class="side-card">
+        <h3>Crisis Risk Levels</h3>
+        <p><b style="color:#b42318">HIGH:</b> Business is losing money (Profit &lt; Rs. 0).<br><br>
+        <b style="color:#b54708">MEDIUM:</b> Profit dropped below Rs. 50,000.<br><br>
+        <b style="color:#16794b">LOW:</b> Profit stays Rs. 50,000 or higher.</p>
+        <div class="tip">Tip: Try stacking a 20% sales drop with a 15% expense spike, then go to Module 3 to see how the recovery engine solves it!</div>
+      </div>
+    </aside>
+  </div>
+</main>
+<footer>Financial Crisis Management &amp; Recovery Simulator · Student project</footer>
+
+<script>
+let hasCompany = false;
+
+function money(v) {
+  return "Rs. " + Number(v).toLocaleString("en-PK", {maximumFractionDigits: 2});
+}
+
+function show(id, text, type) {
+  const box = document.getElementById(id);
+  box.className = "result" + (type ? " " + type : "");
+  box.textContent = text;
+}
+
+function selectScenario(choice) {
+  document.getElementById("crisisChoice").value = choice;
+  document.querySelectorAll(".scen-card").forEach(card => {
+    card.classList.toggle("selected", card.dataset.choice === choice);
+  });
+
+  const loanBox = document.getElementById("loanBox");
+  const customBox = document.getElementById("customBox");
+  const loanLabel = document.getElementById("loanLabel");
+
+  loanBox.style.display = (choice === "3" || choice === "6") ? "block" : "none";
+  customBox.style.display = (choice === "7") ? "block" : "none";
+
+  if (choice === "3") {
+    loanLabel.textContent = "Unexpected monthly loan payment (Rs.)";
+  } else if (choice === "6") {
+    loanLabel.textContent = "Monthly legal / penalty / client replacement cost (Rs.)";
+  }
+}
+
+function renderCompare(orig, after) {
+  const grid = document.getElementById("compareGrid");
+  grid.innerHTML = "";
+
+  const makeBox = (title, obj) => {
+    const d = document.createElement("div");
+    d.className = "stat";
+    d.innerHTML = `<h4>${title}</h4>
+      <div><span>Income</span><b>${money(obj.income)}</b></div>
+      <div><span>Expenses</span><b>${money(obj.expenses)}</b></div>
+      <div><span>Profit / Loss</span><b>${money(obj.profit)}</b></div>`;
+    return d;
+  };
+
+  const diffObj = {
+    income: after.income - orig.income,
+    expenses: after.expenses - orig.expenses,
+    profit: after.profit - orig.profit,
+  };
+
+  grid.appendChild(makeBox("Module 1: Original", orig));
+  grid.appendChild(makeBox("Module 2: After Crisis", after));
+  grid.appendChild(makeBox("Net Financial Change", diffObj));
+  grid.style.display = "grid";
+}
+
+function renderLog(log) {
+  const wrap = document.getElementById("historyWrap");
+  const list = document.getElementById("crisisLogList");
+  list.innerHTML = "";
+  if (!log || log.length === 0) {
+    wrap.style.display = "none";
+    return;
+  }
+  log.forEach(item => {
+    const li = document.createElement("li");
+    li.textContent = `${item.scenario} (${item.note}) → Profit: ${money(item.profit_after)} [${item.level} RISK]`;
+    list.appendChild(li);
+  });
+  wrap.style.display = "block";
+}
+
+function updateBadge(level) {
+  const badge = document.getElementById("riskBadge");
+  badge.textContent = "RISK LEVEL: " + level;
+  badge.className = "pill " + level.toLowerCase();
+}
+
+async function loadCompany() {
+  try {
+    const r = await (await fetch("/company")).json();
+    if (r.company) {
+      hasCompany = true;
+      const c = r.company;
+      show("companyBox",
+        (c.name ? "Company: " + c.name + (c.business ? " (" + c.business + ")" : "") + "\n" : "") +
+        "Monthly Income: " + money(c.income) +
+        "\nMonthly Expenses: " + money(c.expenses) +
+        "\nBaseline Profit / Loss: " + money(c.profit) +
+        "\nInitial Investment / Reserve: " + money(c.investment || 0), "ok");
+      document.getElementById("manualBox").style.display = "none";
+
+      if (r.crisis_data) {
+        renderCompare(c, r.crisis_data);
+        renderLog(r.crisis_log || []);
+        const lvl = r.crisis_data.profit < 0 ? "HIGH" : (r.crisis_data.profit < 50000 ? "MEDIUM" : "LOW");
+        updateBadge(lvl);
+        show("crisisResult",
+          "Active Saved Crisis: " + (r.crisis_data.scenario_name || "Simulated Shock") +
+          "\nDetails: " + (r.crisis_data.note || "") +
+          "\nPost-Crisis Profit / Loss: " + money(r.crisis_data.profit) +
+          "\nCrisis Risk Level: " + lvl, lvl === "HIGH" ? "error" : "warn");
+      }
+    } else {
+      hasCompany = false;
+      show("companyBox", "No saved company found. Register one in Module 1, or enter the figures below.");
+      document.getElementById("manualBox").style.display = "block";
+    }
+  } catch (e) {
+    show("companyBox", "Could not load company details.", "error");
+  }
+}
+
+async function applyCrisis() {
+  const choice = document.getElementById("crisisChoice").value;
+  const mode = document.querySelector('input[name="simMode"]:checked').value;
+
+  const payload = {
+    choice: choice,
+    mode: mode,
+    loan: choice === "7"
+      ? (document.getElementById("custom_extra_cost").value || 0)
+      : (document.getElementById("loan").value || 0),
+    custom_sales_drop: document.getElementById("custom_sales_drop").value || 0,
+    custom_cost_rise: document.getElementById("custom_cost_rise").value || 0,
+  };
+
+  if (!hasCompany) {
+    payload.income = document.getElementById("m_income").value;
+    payload.expenses = document.getElementById("m_expenses").value;
+  }
+
+  const btn = document.getElementById("crisisBtn");
+  btn.disabled = true;
+  try {
+    const response = await fetch("/crisis", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload)
+    });
+    const r = await response.json();
+    if (!response.ok) throw new Error(r.error || "Something went wrong. Please try again.");
+
+    renderCompare(r.original, r);
+    renderLog(r.crisis_log);
+    updateBadge(r.level);
+
+    show("crisisResult",
+      "Scenario Applied: " + r.scenario_name +
+      "\nShock Summary: " + r.note +
+      "\nMonthly Profit Impact: " + (r.profit_drop >= 0 ? "-" : "+") + money(Math.abs(r.profit_drop)) + " compared to Module 1" +
+      "\nEmergency Cash Runway: " + r.runway +
+      "\nCrisis Risk Level: " + r.level,
+      r.level === "HIGH" ? "error" : "warn");
+
+    if (!hasCompany) loadCompany();
+  } catch (err) {
+    show("crisisResult", err.message, "error");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function clearCrisis() {
+  await fetch("/crisis/clear", {method: "POST"});
+  document.getElementById("compareGrid").style.display = "none";
+  document.getElementById("historyWrap").style.display = "none";
+  document.getElementById("riskBadge").textContent = "AWAITING TEST";
+  document.getElementById("riskBadge").className = "pill";
+  show("crisisResult", "Crisis cleared. Your company is back to its clean Module 1 baseline.");
+}
+
+loadCompany();
+</script>
+</body>
+</html>

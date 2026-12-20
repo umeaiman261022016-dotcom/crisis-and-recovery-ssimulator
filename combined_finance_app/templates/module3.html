@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 3 | Company Recovery - Business Recovery</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <div class="topbar">
+    <a href="/" class="brand">◈ Business Recovery</a>
+    <nav class="nav-links">
+      <a href="/">Home Dashboard</a>
+      <a href="/company-setup">1. Company Registration</a>
+      <a href="/crisis-simulator">2. Company Crisis</a>
+      <a href="/recovery-planner" class="active">3. Company Recovery</a>
+    </nav>
+  </div>
+  <div class="hero">
+    <div class="eyebrow">Module 3 · Recovery</div>
+    <h1>Find a way out of the crisis.</h1>
+    <p>We read your company (Module 1) and your crisis (Module 2) from the database, check real Pakistani economic data, and suggest recovery steps you can test.</p>
+  </div>
+</header>
+
+<main>
+  <div class="steps">
+    <a href="/company-setup" class="step"><div class="step-no">01</div><div><strong>Company Registration</strong><span>Edit company baseline</span></div></a>
+    <a href="/crisis-simulator" class="step"><div class="step-no">02</div><div><strong>Company Crisis</strong><span>Change crisis scenario</span></div></a>
+    <a href="/recovery-planner" class="step active"><div class="step-no">03</div><div><strong>Company Recovery</strong><span>Compare your financial result</span></div></a>
+  </div>
+
+  <div class="layout">
+    <div class="content">
+
+      <section class="card">
+        <div class="card-head">
+          <div><h2>Where your business stands</h2><p>From Module 1 and Module 2, plus any recovery steps you have tested.</p></div>
+          <span class="pill" id="levelPill">CRISIS LEVEL</span>
+        </div>
+        <div id="stateMsg" class="result" aria-live="polite">Loading...</div>
+        <div id="stateGrid" class="cols3" style="display:none;margin-top:15px"></div>
+        <div id="barWrap" style="display:none">
+          <div class="bar"><i id="barFill"></i></div>
+          <div class="note" id="barNote" style="margin-top:6px"></div>
+        </div>
+        <ul id="logList" class="list"></ul>
+
+        <div id="manualBox" style="display:none;margin-top:15px">
+          <div class="fields">
+            <div class="field"><label for="m_income">Current monthly income (Rs.)</label><input id="m_income" type="number" min="0" value="80000"></div>
+            <div class="field"><label for="m_expenses">Current monthly expenses (Rs.)</label><input id="m_expenses" type="number" min="0" value="69000"></div>
+          </div>
+          <div class="action-row"><button type="button" onclick="startManual()">Use these figures</button></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div><h2>Real economic data</h2><p>Figures that affect your recovery choices.</p></div>
+          <span class="pill" id="liveCount">...</span>
+        </div>
+        <div id="marketBox" class="data"></div>
+        <div class="action-row">
+          <button type="button" id="refreshBtn" onclick="loadMarket(true)">Refresh live data</button>
+          <span class="note" id="marketNote"></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div><h2>Suggested ways to recover</h2><p>Based on your numbers and the data above.</p></div>
+          <span class="pill">ANALYSIS</span>
+        </div>
+        <div id="sugBox"><div class="result">Suggestions will appear once a crisis is available.</div></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div><h2>Try a recovery strategy</h2><p>Test a possible action and see whether it improves the result.</p></div>
+          <span class="pill">MODULE 3 OF 3</span>
+        </div>
+        <div class="fields">
+          <div class="field"><label for="recoveryChoice">Recovery action</label>
+            <select id="recoveryChoice">
+              <option value="1">Reduce expenses</option>
+              <option value="2">Increase revenue</option>
+              <option value="3">Add investment</option>
+            </select>
+          </div>
+          <div class="field"><label for="amount">Amount (Rs.)</label><input id="amount" type="number" min="1" value="1000"></div>
+        </div>
+        <div class="action-row">
+          <button id="recBtn" type="button" onclick="manualRecovery()">Test recovery action</button>
+          <a href="/" class="next-link" style="background:#2864a5">Back to Home Dashboard</a>
+        </div>
+        <div id="recoveryResult" class="result" aria-live="polite">Apply a crisis before testing a recovery action.</div>
+      </section>
+    </div>
+
+    <aside class="side">
+      <div class="side-card">
+        <h3>How to use this module</h3>
+        <ul>
+          <li>Save a company in Module 1 and apply a crisis in Module 2.</li>
+          <li>Read the real data and the suggestions.</li>
+          <li>Press "Test this plan" to try a suggestion.</li>
+          <li>Or enter your own action and amount.</li>
+        </ul>
+      </div>
+      <div class="side-card">
+        <h3>About the data</h3>
+        <p>"Live" figures were read from a website just now. "Saved snapshot" figures come from official releases and may be a few weeks old. Check the source link before relying on them.</p>
+        <div class="tip">Tip: Several small steps are usually easier than one big one.</div>
+      </div>
+    </aside>
+  </div>
+</main>
+<footer>Financial Crisis Management &amp; Recovery Simulator · Student project</footer>
+
+<script>
+const ACTIONS = {"1": "Reduce expenses", "2": "Increase revenue", "3": "Add investment"};
+function money(v){ return "Rs. " + Number(v).toLocaleString("en-PK", {maximumFractionDigits: 2}); }
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function show(id, text, type){ const b = document.getElementById(id); b.className = "result" + (type ? " " + type : ""); b.textContent = text; }
+
+function statBox(title, o){
+  const d = el("div", "stat"); d.appendChild(el("h4", null, title));
+  [["Income", o.income], ["Expenses", o.expenses], ["Profit / Loss", o.profit]].forEach(([k, v]) => {
+    const r = el("div"); r.appendChild(el("span", null, k)); r.appendChild(el("b", null, money(v))); d.appendChild(r);
+  });
+  return d;
+}
+async function loadState(){
+  const s = await (await fetch("/state")).json();
+  const grid = document.getElementById("stateGrid"), manual = document.getElementById("manualBox");
+  if (!s.has_crisis){
+    show("stateMsg", "No crisis found in database. Save a company in Module 1 and apply a crisis in Module 2, or enter your current figures below.");
+    grid.style.display = "none"; document.getElementById("barWrap").style.display = "none";
+    document.getElementById("logList").textContent = ""; manual.style.display = "block";
+    document.getElementById("levelPill").textContent = "NO CRISIS YET";
+    return false;
+  }
+  manual.style.display = "none";
+  show("stateMsg", (s.company.name ? s.company.name + " - " : "") + "crisis level: " + s.level, "ok");
+  grid.textContent = "";
+  grid.appendChild(statBox("Module 1: before the crisis", s.company));
+  grid.appendChild(statBox("Module 2: after the crisis", s.crisis_start));
+  grid.appendChild(statBox("Now: after recovery steps", s.current));
+  grid.style.display = "grid";
+  document.getElementById("levelPill").textContent = "CRISIS LEVEL: " + s.level;
+
+  const start = s.crisis_start.profit, now = s.current.profit;
+  const wrap = document.getElementById("barWrap");
+  if (start < 0){
+    const pct = Math.max(0, Math.min(100, (now - start) / (0 - start) * 100));
+    document.getElementById("barFill").style.width = pct + "%";
+    document.getElementById("barNote").textContent = now >= 0 ? "Break-even reached." : "Progress to break-even: " + pct.toFixed(0) + "% (still " + money(-now) + " short)";
+    wrap.style.display = "block";
+  } else { wrap.style.display = "none"; }
+
+  const list = document.getElementById("logList"); list.textContent = "";
+  s.log.forEach(l => list.appendChild(el("li", null, l.action + " " + money(l.amount) + " → profit " + money(l.profit_after))));
+  return true;
+}
+
+async function loadMarket(refresh){
+  const btn = document.getElementById("refreshBtn"); btn.disabled = true;
+  document.getElementById("marketNote").textContent = refresh ? "Checking websites..." : "";
+  try {
+    const m = await (await fetch("/market" + (refresh ? "?refresh=1" : ""))).json();
+    const box = document.getElementById("marketBox"); box.textContent = "";
+    Object.values(m.items).forEach(i => {
+      const d = el("div", "datum");
+      const top = el("div"); top.style.cssText = "display:flex;justify-content:space-between;gap:8px;align-items:center";
+      top.appendChild(el("span", "l", i.label));
+      top.appendChild(el("span", "badge" + (i.live ? " live" : ""), i.live ? "Live" : "Saved snapshot"));
+      d.appendChild(top);
+      d.appendChild(el("div", "v", i.unit === "Rs." ? "Rs. " + i.value : i.value + "%"));
+      const meta = el("div", "m", i.as_of + " · ");
+      const a = el("a", null, i.source); a.href = i.url; a.target = "_blank"; a.rel = "noopener";
+      meta.appendChild(a); d.appendChild(meta); box.appendChild(d);
+    });
+    document.getElementById("liveCount").textContent = m.live_count + " LIVE";
+    document.getElementById("marketNote").textContent = "Last checked " + m.fetched_at + (m.live_count === 0 ? ". Websites could not be reached, so saved figures are shown." : ".");
+  } catch (e) {
+    document.getElementById("marketNote").textContent = "Could not load market data.";
+  } finally { btn.disabled = false; }
+}
+
+async function loadAdvice(){
+  const box = document.getElementById("sugBox"); box.textContent = "";
+  const r = await fetch("/advice");
+  const a = await r.json();
+  if (!r.ok){ box.appendChild(el("div", "result", a.error)); return; }
+  const an = a.analysis;
+  const summary = "Compared with before the crisis, income changed " + an.income_change_pct + "% and expenses " + an.expense_change_pct +
+    "%, so you lost " + money(an.profit_lost) + " of monthly profit. Expenses now take " + an.cost_ratio + "% of income." +
+    (an.target > 0 ? " To " + an.target_name + " you need " + money(an.target) + " a month." : " You are at LOW crisis level.");
+  box.appendChild(el("div", "result", summary));
+  const wrap = el("div"); wrap.style.marginTop = "14px";
+  a.suggestions.forEach(s => {
+    const c = el("div", "sug" + (s.badge === "Recommended" ? " rec" : ""));
+    const h = el("div", "sug-head"); h.appendChild(el("h4", null, s.title));
+    h.appendChild(el("span", "badge" + (s.badge === "Recommended" ? " rec" : ""), s.badge)); c.appendChild(h);
+    c.appendChild(el("p", null, s.why));
+    s.evidence.forEach(e => c.appendChild(el("small", null, "Data used: " + e)));
+    if (s.steps){
+      const b = el("button", null, "Test this plan"); b.type = "button"; b.onclick = () => runSteps(s.steps, b); c.appendChild(b);
+    }
+    wrap.appendChild(c);
+  });
+  box.appendChild(wrap);
+}
+
+async function sendRecovery(choice, amount){
+  const r = await fetch("/recovery", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({choice, amount})});
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || "Something went wrong. Please try again.");
+  return d;
+}
+function describe(d){
+  return d.action + ": " + money(d.amount) +
+    "\nIncome: " + money(d.income) + "\nExpenses: " + money(d.expenses) +
+    "\nProfit / Loss: " + money(d.profit) + " (was " + money(d.before.profit) + ")" +
+    "\nRecovery result: " + d.status;
+}
+async function refreshAll(){ if (await loadState()) await loadAdvice(); }
+async function runSteps(steps, btn){
+  btn.disabled = true;
+  try {
+    const out = [];
+    for (const s of steps){ out.push(describe(await sendRecovery(s.choice, s.amount))); }
+    show("recoveryResult", out.join("\n\n"), "ok");
+    await refreshAll();
+    document.getElementById("recoveryResult").scrollIntoView({behavior: "smooth", block: "center"});
+  } catch (e){ show("recoveryResult", e.message, "error"); await refreshAll(); }
+  finally { btn.disabled = false; }
+}
+async function manualRecovery(){
+  const btn = document.getElementById("recBtn"); btn.disabled = true;
+  try {
+    const d = await sendRecovery(document.getElementById("recoveryChoice").value, document.getElementById("amount").value);
+    show("recoveryResult", describe(d), "ok"); await refreshAll();
+  } catch (e){ show("recoveryResult", e.message, "error"); }
+  finally { btn.disabled = false; }
+}
+async function startManual(){
+  const r = await fetch("/state/manual", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({income: document.getElementById("m_income").value, expenses: document.getElementById("m_expenses").value})});
+  const d = await r.json();
+  if (!r.ok){ show("stateMsg", d.error, "error"); return; }
+  show("recoveryResult", "Figures saved. You can now test a recovery action.");
+  await refreshAll();
+}
+
+(async function init(){ loadMarket(false); await refreshAll(); })();
+</script>
+</body>
+</html>

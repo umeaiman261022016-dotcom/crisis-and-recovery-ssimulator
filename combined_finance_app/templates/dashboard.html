@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard | Financial Crisis & Recovery System</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <div class="topbar">
+    <a href="/" class="brand">◈ Business Recovery</a>
+    <nav class="nav-links">
+      <a href="/" class="active">Home Dashboard</a>
+      <a href="/company-setup">1. Company Registration</a>
+      <a href="/crisis-simulator">2. Company Crisis</a>
+      <a href="/recovery-planner">3. Company Recovery</a>
+    </nav>
+  </div>
+  <div class="hero">
+    <div class="eyebrow">Financial Crisis Management &amp; Recovery System</div>
+    <h1>Welcome to your Business Finance Portal.</h1>
+    <p>Choose a module below to register your company, stress-test 7 different crisis scenarios, and build a recovery plan using real economic data.</p>
+  </div>
+</header>
+
+<main>
+  <div class="dash-grid">
+    <div class="dash-card">
+      <div>
+        <div class="dash-icon">01</div>
+        <div class="dash-meta">MODULE 1 · HANZALA</div>
+        <h2>Company Registration</h2>
+        <p>Enter your company name, business type, monthly sales, and operating costs to calculate your baseline profit and financial health.</p>
+      </div>
+      <div>
+        <div id="m1Status" class="note" style="margin-bottom:12px">Status: Checking database...</div>
+        <a href="/company-setup" class="dash-btn">Open Company Registration →</a>
+      </div>
+    </div>
+
+    <div class="dash-card">
+      <div>
+        <div class="dash-icon crisis">02</div>
+        <div class="dash-meta" style="color:#b42318">MODULE 2 · EXPANDED CRISIS LAB</div>
+        <h2>Company Crisis</h2>
+        <p>Test 7 crisis scenarios—including recession, supply chain spikes, custom shocks, stacked crises, and cash runway survival time.</p>
+      </div>
+      <div>
+        <div id="m2Status" class="note" style="margin-bottom:12px">Status: Checking database...</div>
+        <a href="/crisis-simulator" class="dash-btn crisis-btn">Open Company Crisis →</a>
+      </div>
+    </div>
+
+    <div class="dash-card">
+      <div>
+        <div class="dash-icon recovery">03</div>
+        <div class="dash-meta" style="color:#16794b">MODULE 3 · JANBAZ</div>
+        <h2>Company Recovery</h2>
+        <p>Compare live SBP interest rates and inflation data, review tailored recovery recommendations, and test cost-cutting or revenue plans.</p>
+      </div>
+      <div>
+        <div id="m3Status" class="note" style="margin-bottom:12px">Status: Checking database...</div>
+        <a href="/recovery-planner" class="dash-btn recovery-btn">Open Company Recovery →</a>
+      </div>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>Saved Database Overview (finance.db)</h2>
+        <p>All three modules automatically save and share your company numbers inside SQLite.</p>
+      </div>
+      <span class="pill" id="dbBadge">SQLITE CONNECTED</span>
+    </div>
+
+    <div id="dbSummary" class="result">Loading current database record...</div>
+    <div id="dbGrid" class="cols3" style="display:none;margin-top:15px"></div>
+
+    <div class="action-row">
+      <a href="/company-setup" class="next-link" style="background:#2864a5">Start Step 1: Register Company</a>
+      <button type="button" class="secondary" onclick="resetSim()">Reset Database</button>
+      <span class="note">Use Reset Database if you want to test a brand-new company from scratch.</span>
+    </div>
+  </section>
+</main>
+
+<footer>Financial Crisis Management &amp; Recovery Simulator · Team Project (Hanzala &amp; Janbaz)</footer>
+
+<script>
+function money(v) {
+  return "Rs. " + Number(v).toLocaleString("en-PK", {maximumFractionDigits: 2});
+}
+
+function statCard(title, obj) {
+  const div = document.createElement("div");
+  div.className = "stat";
+  div.innerHTML = `<h4>${title}</h4>
+    <div><span>Monthly Income</span><b>${money(obj.income)}</b></div>
+    <div><span>Monthly Expenses</span><b>${money(obj.expenses)}</b></div>
+    <div><span>Profit / Loss</span><b>${money(obj.profit)}</b></div>`;
+  return div;
+}
+
+async function loadDashboard() {
+  try {
+    const res = await fetch("/api/dashboard-summary");
+    const data = await res.json();
+
+    const m1 = document.getElementById("m1Status");
+    const m2 = document.getElementById("m2Status");
+    const m3 = document.getElementById("m3Status");
+    const summary = document.getElementById("dbSummary");
+    const grid = document.getElementById("dbGrid");
+
+    if (!data.company) {
+      m1.textContent = "Status: Not registered yet";
+      m2.textContent = "Status: Waiting for Module 1";
+      m3.textContent = "Status: Waiting for Module 2";
+      summary.className = "result";
+      summary.textContent = "No company is currently saved in finance.db. Click 'Company Registration' to create your first company profile.";
+      grid.style.display = "none";
+      return;
+    }
+
+    m1.textContent = "Saved: " + data.company.name + " (" + data.company.business + ")";
+    summary.className = "result ok";
+    grid.innerHTML = "";
+    grid.appendChild(statCard("Module 1: Baseline Company", data.company));
+
+    if (data.crisis) {
+      m2.textContent = "Crisis Level: " + data.level + " (" + data.crisis_count + " shock(s) applied)";
+      m3.textContent = "Recovery Steps Tested: " + data.log_count;
+      summary.textContent = "Active Company: " + data.company.name + " | Current Crisis Risk Level: " + data.level;
+      grid.appendChild(statCard("Current Financial Position", data.crisis));
+    } else {
+      m2.textContent = "Status: Ready to simulate crisis";
+      m3.textContent = "Status: Apply a crisis first";
+      summary.textContent = "Active Company: " + data.company.name + " is saved in finance.db. Next step: Open Module 2 (Company Crisis).";
+    }
+    grid.style.display = "grid";
+  } catch (e) {
+    document.getElementById("dbSummary").textContent = "Could not connect to database summary.";
+  }
+}
+
+async function resetSim() {
+  if (!confirm("Clear all saved company, crisis, and recovery records from finance.db?")) return;
+  await fetch("/api/reset", {method: "POST"});
+  loadDashboard();
+}
+
+loadDashboard();
+</script>
+</body>
+</html>
